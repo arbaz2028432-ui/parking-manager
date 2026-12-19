@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parking Manager</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#17212b;--muted:#64707d;--line:#e1e6eb;--accent:#0f766e;--accent-ink:#fff;
+--free:#d9f2e6;--free-ink:#146c43;--busy:#fde2e0;--busy-ink:#a1261c;--warn:#fff1cc;--warn-ink:#8a5a00}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1418;--card:#182027;--ink:#e8edf1;--muted:#93a0ac;--line:#2a343d;
+--accent:#2dd4bf;--accent-ink:#06201d;--free:#13372a;--free-ink:#7ee0b0;--busy:#41201e;--busy-ink:#ffb3ad;--warn:#40320e;--warn-ink:#ffd978}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bar{max-width:1100px;margin:auto;padding:12px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
+.logo{background:var(--accent);color:var(--accent-ink);width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-weight:700}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+nav button{background:none;border:0;color:var(--muted);padding:8px 12px;border-radius:8px;cursor:pointer;font:inherit}
+nav button.on{background:var(--accent);color:var(--accent-ink)}
+main{max-width:1100px;margin:auto;padding:16px}
+section{display:none}section.on{display:block}
+.grid{display:grid;gap:12px}
+.cards{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.two{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:15px;margin:0 0 12px}
+.stat .n{font-size:26px;font-weight:700}.stat .l{color:var(--muted);font-size:13px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+button.btn{background:var(--accent);color:var(--accent-ink);border:0;padding:9px 14px;border-radius:8px;cursor:pointer;font:inherit;font-weight:600}
+button.alt{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+button.danger{background:var(--busy);color:var(--busy-ink)}
+button.sm{padding:4px 9px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1;min-width:120px}
+.row .fit{flex:0 0 auto;min-width:0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.scroll{overflow-x:auto}
+.badge{padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--free);color:var(--free-ink)}
+.badge.warn{background:var(--warn);color:var(--warn-ink)}.badge.bad{background:var(--busy);color:var(--busy-ink)}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}
+.slot{border-radius:8px;padding:6px 4px;text-align:center;font-size:12px;background:var(--free);color:var(--free-ink);border:0;font-family:inherit}
+.slot b{display:block;font-size:13px}.slot.busy{background:var(--busy);color:var(--busy-ink);cursor:pointer}
+.slot small{display:block;overflow:hidden;text-overflow:ellipsis}
+.meter{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:4px 0 10px}
+.meter i{display:block;height:100%;background:var(--accent)}
+.chart{display:flex;align-items:end;gap:8px;height:120px}
+.chart div{flex:1;text-align:center;font-size:11px;color:var(--muted)}
+.chart i{display:block;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;margin-bottom:4px}
+.note{color:var(--muted);font-size:13px}
+.estimate{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--warn);color:var(--warn-ink);display:none}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);padding:10px 16px;border-radius:10px;color:#fff;background:#146c43;display:none;z-index:20;max-width:90vw}
+#toast.err{background:#a1261c}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:20px;max-width:380px;width:92vw}
+dialog::backdrop{background:#0007}
+.rc dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:12px 0}.rc dt{color:var(--muted)}.rc dd{margin:0;text-align:right;font-weight:600}
+.total{font-size:22px;border-top:2px dashed var(--line);padding-top:10px;display:flex;justify-content:space-between;font-weight:700}
+@media print{header,main,#toast{display:none}dialog{border:0;position:static;max-width:none}dialog button{display:none}}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <h1><span class="logo">P</span> Parking Manager</h1>
+  <nav id="nav">
+    <button data-t="dash" class="on">Dashboard</button>
+    <button data-t="gate">Entry / Exit</button>
+    <button data-t="parked">Parked</button>
+    <button data-t="receipts">Receipts</button>
+    <button data-t="passes">Passes</button>
+    <button data-t="settings">Settings</button>
+  </nav>
+</div></header>
+
+<main>
+<!-- DASHBOARD -->
+<section id="dash" class="on">
+  <div class="grid cards" id="cards"></div>
+  <div class="grid two" style="margin-top:12px">
+    <div class="card"><h2>Slot map <span class="note">(click a red slot to check out)</span></h2><div id="slotmap"></div></div>
+    <div class="grid">
+      <div class="card"><h2>Occupancy</h2><div id="occ"></div></div>
+      <div class="card"><h2>Revenue, last 7 days</h2><div class="chart" id="chart"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- GATE -->
+<section id="gate"><div class="grid two">
+  <div class="card"><h2>Vehicle entry</h2>
+    <form id="entryForm">
+      <label>Number plate</label><input id="ePlate" placeholder="MH01AB1234" autocomplete="off" required>
+      <label>Vehicle type</label><select id="eType"></select>
+      <label>Owner name (optional)</label><input id="eOwner" maxlength="50">
+      <p><button class="btn">Register entry</button></p>
+    </form>
+  </div>
+  <div class="card"><h2>Vehicle exit</h2>
+    <form id="exitForm">
+      <label>Number plate</label><input id="xPlate" list="parkedList" placeholder="Pick or type a plate" autocomplete="off" required>
+      <datalist id="parkedList"></datalist>
+      <label>Payment method</label><select id="xPay"><option>Cash</option><option>UPI</option><option>Card</option></select>
+      <div class="estimate" id="est"></div>
+      <p class="row"><button type="button" class="btn alt fit" id="estBtn">Check fee</button><button class="btn fit">Check out &amp; bill</button></p>
+    </form>
+  </div>
+</div></section>
+
+<!-- PARKED -->
+<section id="parked"><div class="card">
+  <div class="row"><div><label>Search plate or owner</label><input id="pSearch" placeholder="Search..."></div></div>
+  <div class="scroll"><table><thead><tr><th>Plate</th><th>Type</th><th>Owner</th><th>Slot</th><th>Entered</th><th>Duration</th><th>Fee now</th><th>Status</th><th></th></tr></thead><tbody id="pBody"></tbody></table></div>
+  <p class="note" id="pEmpty"></p>
+</div></section>
+
+<!-- RECEIPTS -->
+<section id="receipts"><div class="card">
+  <div class="row">
+    <div><label>Plate</label><input id="rPlate"></div>
+    <div><label>Type</label><select id="rType"><option value="">All</option></select></div>
+    <div><label>From</label><input type="date" id="rFrom"></div>
+    <div><label>To</label><input type="date" id="rTo"></div>
+    <button class="btn alt fit" id="rCsv">Export CSV</button>
+  </div>
+  <p class="note" id="rSummary"></p>
+  <div class="scroll"><table><thead><tr><th>#</th><th>Plate</th><th>Type</th><th>Exit time</th><th>Duration</th><th>Fee</th><th>Paid by</th><th></th></tr></thead><tbody id="rBody"></tbody></table></div>
+</div></section>
+
+<!-- PASSES -->
+<section id="passes"><div class="grid two">
+  <div class="card"><h2>Add or extend a pass</h2>
+    <p class="note">Pass holders park free while the pass is active.</p>
+    <form id="passForm">
+      <label>Number plate</label><input id="pPlate" required placeholder="MH01AB1234">
+      <label>Owner name</label><input id="pOwner" maxlength="50">
+      <label>Days</label><input id="pDays" type="number" min="1" max="365" value="30">
+      <p><button class="btn">Save pass</button></p>
+    </form>
+  </div>
+  <div class="card"><h2>Passes</h2><div class="scroll"><table><thead><tr><th>Plate</th><th>Owner</th><th>Valid until</th><th></th></tr></thead><tbody id="passBody"></tbody></table></div></div>
+</div></section>
+
+<!-- SETTINGS -->
+<section id="settings"><div class="card" style="max-width:560px"><h2>Rates and capacity</h2>
+  <form id="setForm"><div id="setFields"></div>
+    <label>Grace period (minutes, free if you leave within this)</label><input type="number" id="sGrace" min="0" max="120">
+    <label>Daily cap (hours of charge per 24h)</label><input type="number" id="sCap" min="1" max="24">
+    <p><button class="btn">Save settings</button></p>
+  </form>
+</div></section>
+</main>
+
+<dialog id="rcDlg"><div class="rc" id="rcBody"></div>
+  <p class="row"><button class="btn fit" onclick="window.print()">Print</button><button class="btn alt fit" onclick="rcDlg.close()">Close</button></p></dialog>
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let settings = {}, money = n => "₹" + Number(n).toLocaleString("en-IN");
+
+async function api(path, method = "GET", body) {
+  const res = await fetch("/api" + path, {method, headers: body ? {"Content-Type": "application/json"} : {}, body: body ? JSON.stringify(body) : undefined});
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    let msg = data.detail;
+    if (Array.isArray(msg)) msg = msg.map(e => (e.loc || []).slice(-1) + ": " + e.msg).join("; ");
+    throw new Error(msg || "Something went wrong");
+  }
+  return data;
+}
+let toastTimer;
+function toast(msg, err) {
+  const t = $("toast"); t.textContent = msg; t.className = err ? "err" : ""; t.style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = "none", 3500);
+}
+async function run(fn) { try { await fn(); } catch (e) { toast(e.message, true); } }
+const dur = m => m < 60 ? m + " min" : Math.floor(m / 60) + "h " + (m % 60) + "m";
+const fmt = iso => new Date(iso).toLocaleString("en-IN", {day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit"});
+
+// ---- tabs ----
+function show(tab) {
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === tab));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
+  refresh();
+}
+$("nav").onclick = e => { if (e.target.dataset.t) show(e.target.dataset.t); };
+const current = () => document.querySelector("section.on").id;
+function refresh() { run(async () => {
+  settings = await api("/settings");
+  fillTypes();
+  ({dash: loadDash, gate: loadGate, parked: loadParked, receipts: loadReceipts, passes: loadPasses, settings: loadSettings})[current()]();
+}); }
+function fillTypes() {
+  const types = Object.keys(settings.rates);
+  if ($("eType").options.length !== types.length) $("eType").innerHTML = types.map(t => `<option>${esc(t)}</option>`).join("");
+  if ($("rType").options.length !== types.length + 1) $("rType").innerHTML = '<option value="">All</option>' + types.map(t => `<option>${esc(t)}</option>`).join("");
+}
+
+// ---- dashboard ----
+async function loadDash() {
+  const [s, slots] = await Promise.all([api("/stats"), api("/slots")]);
+  const card = (n, l) => `<div class="card stat"><div class="n">${n}</div><div class="l">${l}</div></div>`;
+  $("cards").innerHTML = card(s.parked + " / " + s.total_slots, "Slots occupied") + card(s.free, "Free slots") +
+    card(money(s.revenue_today), "Revenue today") + card(s.vehicles_today, "Vehicles out today") +
+    card(money(s.revenue_total), "Total revenue") + card(dur(s.avg_minutes), "Average stay") +
+    card(s.active_passes, "Active passes") + card(s.overstay_count, "Parked over 24h");
+  $("slotmap").innerHTML = '<div class="slots">' + slots.map(x => x.plate
+    ? `<button class="slot busy" onclick="goExit('${esc(x.plate)}')"><b>${esc(x.slot)}</b><small>${esc(x.plate)}</small></button>`
+    : `<div class="slot"><b>${esc(x.slot)}</b><small>free</small></div>`).join("") + "</div>";
+  $("occ").innerHTML = Object.entries(s.occupancy).map(([t, o]) =>
+    `<div>${esc(t)} <span class="note">${o.parked}/${o.capacity} · ${money(s.revenue_by_type[t] || 0)} earned</span></div>
+     <div class="meter"><i style="width:${o.capacity ? o.parked / o.capacity * 100 : 0}%"></i></div>`).join("");
+  const max = Math.max(1, ...s.last7.map(d => d.revenue));
+  $("chart").innerHTML = s.last7.map(d => `<div title="${money(d.revenue)}"><i style="height:${d.revenue / max * 90}px"></i>${d.date.slice(5)}</div>`).join("");
+}
+function goExit(plate) { show("gate"); $("xPlate").value = plate; $("estBtn").click(); }
+
+// ---- gate ----
+async function loadGate() {
+  const v = await api("/vehicles");
+  $("parkedList").innerHTML = v.map(x => `<option value="${esc(x.plate)}">`).join("");
+}
+$("entryForm").onsubmit = e => { e.preventDefault(); run(async () => {
+  const v = await api("/vehicles/entry", "POST", {plate: $("ePlate").value, vehicle_type: $("eType").value, owner: $("eOwner").value});
+  toast(`${v.plate} registered. Slot ${v.slot}`);
+  e.target.reset(); loadGate();
+}); };
+$("estBtn").onclick = () => run(async () => {
+  const v = await api("/vehicles/" + encodeURIComponent($("xPlate").value.trim() || "-") + "/estimate");
+  const est = $("est"); est.style.display = "block";
+  est.textContent = `${v.plate} (${v.type}, slot ${v.slot}): ${dur(v.minutes)} parked → ` +
+    (v.pass_used ? "FREE (active pass)" : v.fee === 0 ? "FREE (within grace period)" : `${v.hours} billable hr × ${money(v.rate)} = ${money(v.fee)}`);
+});
+$("exitForm").onsubmit = e => { e.preventDefault(); run(async () => {
+  const r = await api("/vehicles/" + encodeURIComponent($("xPlate").value.trim() || "-") + "/exit", "POST", {payment: $("xPay").value});
+  $("est").style.display = "none"; e.target.reset(); loadGate(); showReceipt(r);
+}); };
+
+// ---- receipt dialog ----
+function showReceipt(r) {
+  $("rcBody").innerHTML = `<h2 style="margin:0">Parking receipt #${r.id}</h2><div class="note">${esc(fmt(r.exit))}</div><dl>
+    <dt>Plate</dt><dd>${esc(r.plate)}</dd><dt>Type / slot</dt><dd>${esc(r.type)} / ${esc(r.slot)}</dd>
+    ${r.owner ? `<dt>Owner</dt><dd>${esc(r.owner)}</dd>` : ""}
+    <dt>Entered</dt><dd>${esc(fmt(r.entry))}</dd><dt>Left</dt><dd>${esc(fmt(r.exit))}</dd>
+    <dt>Time parked</dt><dd>${dur(r.minutes)}</dd><dt>Billable hours</dt><dd>${r.hours} × ${money(r.rate)}</dd>
+    <dt>Paid by</dt><dd>${esc(r.payment)}</dd>${r.pass_used ? "<dt>Monthly pass</dt><dd>Applied</dd>" : ""}</dl>
+    <div class="total"><span>Total</span><span>${money(r.fee)}</span></div>`;
+  $("rcDlg").showModal();
+}
+
+// ---- parked ----
+async function loadParked() {
+  const rows = await api("/vehicles?search=" + encodeURIComponent($("pSearch").value));
+  $("pBody").innerHTML = rows.map(v => `<tr><td><b>${esc(v.plate)}</b></td><td>${esc(v.type)}</td><td>${esc(v.owner)}</td><td>${esc(v.slot)}</td>
+    <td>${esc(fmt(v.entry))}</td><td>${dur(v.minutes)}</td><td>${v.pass_used ? "Pass" : money(v.fee)}</td>
+    <td>${v.overstay ? '<span class="badge bad">Over 24h</span>' : v.pass_used ? '<span class="badge">Pass</span>' : '<span class="badge">OK</span>'}</td>
+    <td><button class="btn sm" onclick="goExit('${esc(v.plate)}')">Check out</button>
+    <button class="btn sm alt" onclick="cancelEntry('${esc(v.plate)}')">Cancel</button></td></tr>`).join("");
+  $("pEmpty").textContent = rows.length ? "" : "No vehicles parked.";
+}
+$("pSearch").oninput = () => run(loadParked);
+function cancelEntry(p) { if (confirm(`Cancel the entry for ${p}? (only allowed within 5 minutes)`)) run(async () => { await api("/vehicles/" + p, "DELETE"); toast("Entry cancelled"); loadParked(); }); }
+
+// ---- receipts ----
+const rQuery = () => new URLSearchParams({plate: $("rPlate").value, vehicle_type: $("rType").value, date_from: $("rFrom").value, date_to: $("rTo").value}).toString();
+let rcRows = [];
+async function loadReceipts() {
+  const rows = rcRows = await api("/receipts?" + rQuery());
+  $("rBody").innerHTML = rows.map((r, i) => `<tr><td>${r.id}</td><td><b>${esc(r.plate)}</b></td><td>${esc(r.type)}</td><td>${esc(fmt(r.exit))}</td>
+    <td>${dur(r.minutes)}</td><td>${money(r.fee)}</td><td>${esc(r.payment)}</td><td><button class="btn sm alt" onclick="showReceipt(rcRows[${i}])">View</button></td></tr>`).join("");
+  $("rSummary").textContent = `${rows.length} receipt(s), total ${money(rows.reduce((a, r) => a + r.fee, 0))}`;
+}
+["rPlate", "rType", "rFrom", "rTo"].forEach(id => $(id).oninput = () => run(loadReceipts));
+$("rCsv").onclick = () => location.href = "/api/receipts/export?" + rQuery();
+
+// ---- passes ----
+async function loadPasses() {
+  const rows = await api("/passes");
+  $("passBody").innerHTML = rows.map(p => `<tr><td><b>${esc(p.plate)}</b></td><td>${esc(p.owner)}</td>
+    <td>${esc(p.valid_until)} <span class="badge ${p.active ? "" : "bad"}">${p.active ? "Active" : "Expired"}</span></td>
+    <td><button class="btn sm danger" onclick="delPass('${esc(p.plate)}')">Remove</button></td></tr>`).join("") || '<tr><td colspan="4" class="note">No passes yet.</td></tr>';
+}
+$("passForm").onsubmit = e => { e.preventDefault(); run(async () => {
+  const p = await api("/passes", "POST", {plate: $("pPlate").value, owner: $("pOwner").value, days: +$("pDays").value});
+  toast(`Pass for ${p.plate} valid until ${p.valid_until}`); loadPasses();
+}); };
+function delPass(p) { if (confirm("Remove pass for " + p + "?")) run(async () => { await api("/passes/" + p, "DELETE"); loadPasses(); }); }
+
+// ---- settings ----
+function loadSettings() {
+  $("setFields").innerHTML = Object.keys(settings.rates).map(t => `<div class="row">
+    <div><label>${esc(t)} rate (₹/hour)</label><input type="number" min="1" data-rate="${esc(t)}" value="${settings.rates[t]}"></div>
+    <div><label>${esc(t)} slots</label><input type="number" min="0" data-cap="${esc(t)}" value="${settings.capacity[t]}"></div></div>`).join("");
+  $("sGrace").value = settings.grace_minutes; $("sCap").value = settings.daily_cap_hours;
+}
+$("setForm").onsubmit = e => { e.preventDefault(); run(async () => {
+  const rates = {}, capacity = {};
+  document.querySelectorAll("[data-rate]").forEach(i => rates[i.dataset.rate] = +i.value);
+  document.querySelectorAll("[data-cap]").forEach(i => capacity[i.dataset.cap] = +i.value);
+  settings = await api("/settings", "PUT", {rates, capacity, grace_minutes: +$("sGrace").value, daily_cap_hours: +$("sCap").value});
+  toast("Settings saved");
+}); };
+
+show("dash");
+setInterval(() => { if (!document.hidden && ["dash", "parked"].includes(current()) && !$("rcDlg").open) refresh(); }, 30000);
+</script>
+</body>
+</html>
